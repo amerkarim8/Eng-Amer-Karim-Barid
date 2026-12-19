@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eng Amer Karim — صندوق بريد | صندوق بريد في حارة بالليل</title>
+<style>
+:root{--bg:#0b0908;--ink:#f3ead9;--mut:#b3a48c;--acc:#d9a45c;--line:#2a221b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.7}
+header{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;background:rgba(11,9,8,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.brand{font-weight:700}.brand small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:6px 11px;border-radius:999px;border:1px solid transparent}
+nav a:hover{border-color:var(--acc);color:var(--acc)}
+main{max-width:1080px;margin:0 auto;padding:18px}
+section{margin:26px 0}
+h1{font-size:clamp(26px,5vw,42px);margin:8px 0 6px}
+h2{font-size:20px;margin:0 0 10px;color:var(--acc)}
+p.lead{color:var(--mut);margin:0 0 14px;max-width:62ch}
+.stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#120e0b}
+canvas#alley{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+.hud{position:absolute;inset-inline:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:8px}
+.hud span{background:rgba(18,14,11,.86);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--mut)}
+.hud b{color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;cursor:pointer;border-radius:999px;padding:8px 16px;border:1px solid var(--acc);background:transparent;color:var(--acc)}
+button:hover{background:var(--acc);color:#1a1208}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:280px;overflow:auto}
+.log li{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:14px;color:var(--mut)}
+.log li b{color:var(--ink)}
+.about{color:var(--mut);max-width:66ch}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:18px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Eng Amer Karim<small>صندوق بريد — حارة بالليل</small></div>
+  <nav><a href="#alley-sec">الحارة</a><a href="#count-sec">العدّاد</a><a href="#log-sec">السجل</a><a href="#about-sec">عن الموقع</a></nav>
+</header>
+<main>
+<section id="alley-sec">
+  <h1>صندوق بريد</h1>
+  <p class="lead">صندوق بريد معدني على عمود في حارة هادية بالليل، ولمبة بتنوّر عليه. اسحب الجواب من إيدك لحد الفتحة وسيبه — الباب بيتفتح ويقفل، والجواب يروح جوّه. Esc يطفي النور.</p>
+  <div class="stage">
+    <canvas id="alley"></canvas>
+    <div class="hud"><span>جوابات اتحطّت: <b id="hudCount" data-v="0">0</b></span><span>آخر جواب: <b id="hudLast">—</b></span><span>في إيدك: <b id="hudHand" data-v="1">1</b></span><span>النور: <b id="hudLamp">شغال</b></span></div>
+  </div>
+  <div class="row"><button id="btnLetter">جواب جديد في إيدك</button><button id="btnLamp">النور</button></div>
+</section>
+<section id="count-sec">
+  <h2>العدّاد</h2>
+  <p class="lead">عدد الجوابات اللي دخلت الصندوق فعلاً، وآخر واحد امتى.</p>
+  <p class="lead">العدد: <b id="stateCount">0</b> — آخر جواب: <b id="stateLast">—</b></p>
+</section>
+<section id="log-sec"><h2>السجل</h2><ul class="log" id="logList"></ul></section>
+<section id="about-sec"><h2>عن الموقع</h2><p class="about">الصندوق ده مش صورة. المظروف بيتحرك مع إيدك، والباب المعدني بيتفتح بس لو سيبت الجواب جوه الفتحة. لو سحبته بعيد وسيبته، بيرجع لإيدك ومفيش حاجة بتتحسب — العداد بيزيد مرة واحدة لكل جواب، والسجل بيكتب الساعة.</p></section>
+</main>
+<footer>Eng Amer Karim — صُنع بالليل</footer>
+<script>
+window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message));});
+(function(){
+var cv=document.getElementById("alley"),S=cv.getContext("2d");
+var W=900,H=560;cv.width=W;cv.height=H;
+
+var POST={x:W*0.58,y:H*0.30,w:22,h:H*0.52};
+var BOX={x:W*0.46,y:H*0.20,w:W*0.26,h:H*0.22};
+var SLOT={x:BOX.x+BOX.w*0.22,y:BOX.y+BOX.h*0.30,w:BOX.w*0.56,h:BOX.h*0.16};
+var HAND={x:W*0.16,y:H*0.66,w:110,h:70};
+
+var count=0, log=[], inHand=true, lampOn=true, dragging=false, flap=0, flapDir=0, letterPos=null, lastTime="—";
+
+function drawScene(){
+  /* sky / alley wall */
+  var wg=S.createLinearGradient(0,0,0,H);
+  wg.addColorStop(0,"#141a26");wg.addColorStop(0.45,"#1a1410");wg.addColorStop(1,"#0c0907");
+  S.fillStyle=wg;S.fillRect(0,0,W,H);
+  /* bricks */
+  S.strokeStyle="rgba(255,210,160,.05)";S.lineWidth=1.5;
+  var bh=26;
+  for(var r=0;r<12;r++){
+    var y=r*bh;
+    S.beginPath();S.moveTo(0,y);S.lineTo(W,y);S.stroke();
+    var off=(r%2)?0:44;
+    for(var c=-1;c<12;c++){var x=c*88+off;S.beginPath();S.moveTo(x,y);S.lineTo(x,y+bh);S.stroke();}
+  }
+  /* ground */
+  var fg=S.createLinearGradient(0,H*0.82,0,H);
+  fg.addColorStop(0,"#241a12");fg.addColorStop(1,"#0a0706");
+  S.fillStyle=fg;S.fillRect(0,H*0.82,W,H*0.18);
+  S.strokeStyle="rgba(255,210,150,.05)";S.lineWidth=1.4;
+  for(var g=0;g<5;g++){var gy=H*0.84+g*(H*0.033);S.beginPath();S.moveTo(0,gy);S.lineTo(W,gy);S.stroke();}
+  /* wall lamp */
+  var lx=W*0.86,ly=H*0.16;
+  S.strokeStyle="#2c211a";S.lineWidth=3;S.beginPath();S.moveTo(lx-40,ly-18);S.lineTo(lx,ly-18);S.stroke();
+  var shg=S.createLinearGradient(lx-26,0,lx+26,0);
+  shg.addColorStop(0,"#241a12");shg.addColorStop(0.45,"#5c4430");shg.addColorStop(1,"#241a12");
+  S.fillStyle=shg;S.beginPath();S.moveTo(lx-26,ly+18);S.lineTo(lx+26,ly+18);S.lineTo(lx+12,ly-18);S.lineTo(lx-12,ly-18);S.closePath();S.fill();
+  if(lampOn){
+    var lg=S.createRadialGradient(lx,ly+22,6,lx,ly+22,W*0.34);
+    lg.addColorStop(0,"rgba(255,206,140,.34)");lg.addColorStop(0.45,"rgba(255,190,110,.12)");lg.addColorStop(1,"rgba(255,190,110,0)");
+    S.fillStyle=lg;S.beginPath();S.moveTo(lx-12,ly+18);S.lineTo(lx+12,ly+18);S.lineTo(lx+W*0.22,H*0.95);S.lineTo(lx-W*0.34,H*0.95);S.closePath();S.fill();
+    S.fillStyle="#ffe7b8";S.beginPath();S.ellipse(lx,ly+18,14,6,0,0,6.284);S.fill();
+  }
+  /* post shadow */
+  S.fillStyle="rgba(0,0,0,.45)";
+  S.beginPath();S.ellipse(POST.x+POST.w/2,H*0.84,70,14,0,0,6.284);S.fill();
+  /* post */
+  var pg=S.createLinearGradient(POST.x,0,POST.x+POST.w,0);
+  pg.addColorStop(0,"#3a2a1c");pg.addColorStop(0.5,"#5a4128");pg.addColorStop(1,"#2a1d12");
+  S.fillStyle=pg;S.fillRect(POST.x,POST.y,POST.w,POST.h);
+  /* mailbox body */
+  var mg=S.createLinearGradient(BOX.x,0,BOX.x+BOX.w,0);
+  mg.addColorStop(0,"#2f3a42");mg.addColorStop(0.4,"#5d6f7a");mg.addColorStop(0.75,"#3d4a53");mg.addColorStop(1,"#232c33");
+  S.fillStyle=mg;
+  S.beginPath();
+  S.moveTo(BOX.x,BOX.y+BOX.h*0.22);
+  S.quadraticCurveTo(BOX.x+BOX.w/2,BOX.y-14,BOX.x+BOX.w,BOX.y+BOX.h*0.22);
+  S.lineTo(BOX.x+BOX.w,BOX.y+BOX.h);
+  S.lineTo(BOX.x,BOX.y+BOX.h);
+  S.closePath();S.fill();
+  S.strokeStyle="rgba(10,14,18,.7)";S.lineWidth=2;S.stroke();
+  /* sheen */
+  S.strokeStyle="rgba(220,235,245,.18)";S.lineWidth=3;
+  S.beginPath();S.moveTo(BOX.x+BOX.w*0.12,BOX.y+BOX.h*0.30);S.lineTo(BOX.x+BOX.w*0.12,BOX.y+BOX.h*0.86);S.stroke();
+  /* slot */
+  S.fillStyle="#12171b";S.fillRect(SLOT.x,SLOT.y,SLOT.w,SLOT.h);
+  /* flap (opens down/up with flap angle) */
+  var fh=SLOT.h*(1-flap*0.9);
+  S.save();
+  S.translate(SLOT.x,SLOT.y+SLOT.h);
+  S.rotate(-flap*0.9);
+  var fgrd=S.createLinearGradient(0,0,0,-SLOT.h);
+  fgrd.addColorStop(0,"#48565f");fgrd.addColorStop(1,"#6c7d88");
+  S.fillStyle=fgrd;S.fillRect(0,-SLOT.h,SLOT.w,SLOT.h);
+  S.strokeStyle="rgba(10,14,18,.6)";S.lineWidth=1.5;S.strokeRect(0,-SLOT.h,SLOT.w,SLOT.h);
+  S.fillStyle="rgba(20,26,30,.75)";S.fillRect(SLOT.w*0.42,-SLOT.h*0.62,SLOT.w*0.16,SLOT.h*0.24);
+  S.restore();
+  /* door outline + rivets */
+  S.strokeStyle="rgba(15,20,24,.55)";S.lineWidth=2;
+  S.strokeRect(BOX.x+BOX.w*0.08,BOX.y+BOX.h*0.62,BOX.w*0.84,BOX.h*0.32);
+  S.fillStyle="rgba(200,215,225,.25)";
+  for(var rv=0;rv<4;rv++){S.beginPath();S.arc(BOX.x+BOX.w*0.12+rv*BOX.w*0.25,BOX.y+BOX.h*0.95,2.4,0,6.284);S.fill();}
+  /* flag */
+  S.fillStyle=count>0?"#c0562f":"#8a3f22";
+  S.fillRect(BOX.x+BOX.w-8,BOX.y+BOX.h*0.18,8,BOX.h*0.30);
+  S.fillRect(BOX.x+BOX.w-40,BOX.y+BOX.h*0.18,34,14);
+  /* letter in hand */
+  var lp=letterPos||{x:HAND.x,y:HAND.y};
+  if(inHand||dragging){
+    S.save();
+    S.translate(lp.x+55,lp.y+35);
+    S.rotate(dragging?-0.10:0.06);
+    S.fillStyle="rgba(0,0,0,.35)";S.fillRect(-49,-27,104,62);
+    S.fillStyle="#f2ead6";S.fillRect(-55,-35,110,70);
+    S.strokeStyle="rgba(120,105,80,.7)";S.lineWidth=1.5;S.strokeRect(-55,-35,110,70);
+    S.beginPath();S.moveTo(-55,-35);S.lineTo(0,6);S.lineTo(55,-35);S.stroke();
+    S.fillStyle="#b4614a";S.fillRect(-12,-8,24,16);
+    S.strokeStyle="rgba(180,97,74,.8)";S.beginPath();S.arc(0,0,9,0,6.284);S.stroke();
+    S.restore();
+  }
+}
+
+function render(){
+  try{ drawScene(); }catch(e){ window.__errs.push("draw:"+e.message); }
+  var hc=document.getElementById("hudCount");
+  hc.textContent=count;hc.setAttribute("data-v",String(count));
+  document.getElementById("hudLast").textContent=lastTime;
+  var hh=document.getElementById("hudHand");
+  var hand=inHand?1:0;
+  hh.textContent=hand;hh.setAttribute("data-v",String(hand));
+  document.getElementById("hudLamp").textContent=lampOn?"شغال":"مطفي";
+  document.getElementById("stateCount").textContent=count;
+  document.getElementById("stateLast").textContent=lastTime;
+  var lg=document.getElementById("logList");
+  lg.innerHTML="";
+  for(var j=log.length-1;j>=0;j--){
+    var li=document.createElement("li");
+    var a=document.createElement("b");a.textContent="جواب "+(j+1);
+    var b=document.createElement("span");b.textContent=log[j];
+    li.appendChild(a);li.appendChild(b);lg.appendChild(li);
+  }
+}
+
+var AC=null;
+function clang(){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var t=AC.currentTime;
+    [520,780,1160].forEach(function(f,i){
+      var o=AC.createOscillator(),g=AC.createGain();
+      o.type="square";o.frequency.value=f;
+      g.gain.setValueAtTime(0.05/(i+1),t);
+      g.gain.exponentialRampToValueAtTime(0.001,t+0.28);
+      o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+0.3);
+    });
+  }catch(e){ window.__errs.push("audio:"+e.message); }
+}
+
+function animateFlap(){
+  var start=null;
+  function step(ts){
+    if(!start) start=ts;
+    var k=(ts-start)/520;
+    if(k<0.5){ flap=Math.min(1,k*2); }
+    else if(k<1){ flap=Math.max(0,1-(k-0.5)*2); }
+    else { flap=0; render(); return; }
+    render();
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function toCanvas(e){
+  var r=cv.getBoundingClientRect();
+  return [(e.clientX-r.left)*(W/r.width),(e.clientY-r.top)*(H/r.height)];
+}
+cv.addEventListener("pointerdown",function(e){
+  var p=toCanvas(e);
+  var lp=letterPos||{x:HAND.x,y:HAND.y};
+  var cx=lp.x+55, cy=lp.y+35;
+  if(inHand && Math.abs(p[0]-cx)<90 && Math.abs(p[1]-cy)<70){
+    dragging=true;
+    letterPos={x:p[0]-55,y:p[1]-35};
+    try{cv.setPointerCapture(e.pointerId);}catch(err){}
+    render();
+  }
+});
+cv.addEventListener("pointermove",function(e){
+  if(!dragging) return;
+  var p=toCanvas(e);
+  letterPos={x:p[0]-55,y:p[1]-35};
+  render();
+});
+cv.addEventListener("pointerup",function(e){
+  if(!dragging) return;
+  dragging=false;
+  var p=toCanvas(e);
+  var cx=letterPos.x+55, cy=letterPos.y+35;
+  var inSlot = cx>SLOT.x-24 && cx<SLOT.x+SLOT.w+24 && cy>SLOT.y-34 && cy<SLOT.y+SLOT.h+34;
+  if(inSlot){
+    count++;
+    inHand=false;
+    letterPos=null;
+    var d=new Date();
+    lastTime=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+    log.push(lastTime);
+    clang();
+    animateFlap();
+  } else {
+    letterPos=null;
+  }
+  render();
+});
+cv.addEventListener("pointercancel",function(){dragging=false;letterPos=null;render();});
+window.addEventListener("keydown",function(e){ if(e.key==="Escape"){ lampOn=!lampOn; render(); } });
+document.getElementById("btnLetter").addEventListener("click",function(){ inHand=true; letterPos=null; render(); });
+document.getElementById("btnLamp").addEventListener("click",function(){ lampOn=!lampOn; render(); });
+
+window.__barid={state:function(){
+  return {count:count,
+    hudCount:+document.getElementById("hudCount").getAttribute("data-v"),
+    hudLast:document.getElementById("hudLast").textContent,
+    hand:inHand?1:0,
+    hudHand:+document.getElementById("hudHand").getAttribute("data-v"),
+    logRows:document.querySelectorAll("#logList li").length,
+    stateCount:+document.getElementById("stateCount").textContent,
+    lampOn:lampOn};
+}};
+render();
+})();
+</script>
+</body>
+</html>
