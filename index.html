@@ -63,8 +63,8 @@ window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(
 var cv=document.getElementById("alley"),S=cv.getContext("2d");
 var W=900,H=560;cv.width=W;cv.height=H;
 
-var POST={x:W*0.58,y:H*0.30,w:22,h:H*0.52};
-var BOX={x:W*0.46,y:H*0.20,w:W*0.26,h:H*0.22};
+var POST={x:W*0.575,y:H*0.36,w:28,h:H*0.46};
+var BOX={x:W*0.49,y:H*0.235,w:W*0.19,h:H*0.145};
 var SLOT={x:BOX.x+BOX.w*0.22,y:BOX.y+BOX.h*0.30,w:BOX.w*0.56,h:BOX.h*0.16};
 var HAND={x:W*0.16,y:H*0.66,w:110,h:70};
 
@@ -145,6 +145,14 @@ function drawScene(){
   S.fillStyle=count>0?"#c0562f":"#8a3f22";
   S.fillRect(BOX.x+BOX.w-8,BOX.y+BOX.h*0.18,8,BOX.h*0.30);
   S.fillRect(BOX.x+BOX.w-40,BOX.y+BOX.h*0.18,34,14);
+  /* hand hint */
+  if(inHand && !dragging){
+    S.fillStyle="rgba(217,164,92,.55)";S.font="13px Tahoma";S.textAlign="center";
+    S.fillText("اسحب من هنا",HAND.x+55,HAND.y+96);
+    S.textAlign="start";
+    S.strokeStyle="rgba(217,164,92,.25)";S.lineWidth=1.5;
+    S.beginPath();S.moveTo(HAND.x+6,HAND.y+86);S.lineTo(HAND.x+104,HAND.y+86);S.stroke();
+  }
   /* letter in hand */
   var lp=letterPos||{x:HAND.x,y:HAND.y};
   if(inHand||dragging){
@@ -247,6 +255,7 @@ cv.addEventListener("pointerup",function(e){
     log.push(lastTime);
     clang();
     animateFlap();
+    setTimeout(function(){ if(!dragging){ inHand=true; letterPos=null; render(); } },900);
   } else {
     letterPos=null;
   }
